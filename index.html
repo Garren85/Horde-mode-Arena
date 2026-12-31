@@ -37,9 +37,10 @@ footer{text-align:center;color:#85939d;font-size:10px;padding:15px}
 <body>
 <header><div><div class="sub">Magic: The Gathering • Solo mode</div><h1>HORDE ARENA</h1></div><button id="install" class="primary" hidden>Install</button></header>
 <div class="toolbar">
-<label>Horde <select id="faction"><option value="zombies">Zombie Horde</option><option value="goblins">Goblin Horde</option><option value="tokens">Token Swarm</option><option value="dragons">Dragon Horde</option><option value="eldrazi">Eldrazi Horde</option></select></label>
+<label>Horde <select id="faction"><option value="zombies">Zombie Horde</option><option value="goblins">Goblin Horde</option><option value="tokens">Token Swarm</option><option value="dragons">Dragon Horde</option><option value="eldrazi">Eldrazi Horde</option><option value="vampires">Vampire Horde</option><option value="skeletons">Skeleton Horde</option><option value="spirits">Spirit Horde</option><option value="beasts">Beast Horde</option></select></label>
 <label>Difficulty <select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
 <button id="reset" class="danger">Reset game</button>
+<button id="deckbuilder">Create / upload deck</button>
 </div>
 <div class="stats">
 <div class="stat"><small>Horde life</small><strong id="life">20</strong></div>
@@ -57,22 +58,33 @@ footer{text-align:center;color:#85939d;font-size:10px;padding:15px}
 <button id="add">Add creature</button>
 </div>
 </main>
+<section id="builder" style="display:none;background:#17232d;border:1px solid #78633d;border-radius:12px;padding:12px">
+<h3 class="sectiontitle">Horde deck builder</h3>
+<p style="color:var(--muted);font-size:12px">Build a 100-card Horde: exactly 60 creature tokens and 40 creature cards. One entry per line. Use <b>TOKEN, Zombie Token</b> or <b>CREATURE, Diregraf Ghoul</b>. You can paste a list or upload a .txt/.csv file.</p>
+<textarea id="decktext" rows="9" style="width:100%;font:12px ui-monospace,monospace;color:#f4f0e7;background:#0d151c;border:1px solid #536675;border-radius:8px;padding:10px" placeholder="TOKEN, Zombie Token&#10;CREATURE, Diregraf Ghoul"></textarea>
+<div class="controls"><label>Upload deck <input id="deckfile" type="file" accept=".txt,.csv,text/plain,text/csv"></label><button class="primary" id="validate">Validate & use deck</button><button id="exportdeck">Export current deck</button><button id="closebuilder">Close</button></div>
+<div id="builderstatus" style="font-size:12px;color:var(--muted)">The selected theme starts with a ready-made 100-card list.</div>
+</section>
 <section><h3 class="sectiontitle">Battle log</h3><div id="log" class="log"><div>Welcome to Horde Arena. Choose a Horde and reveal the first wave.</div></div></section>
 <footer>Horde Arena • Unofficial fan-made game aid. Card images and data are served by Scryfall.</footer>
 <div class="modal" id="modal"><div class="modalbox"><h3 id="modalname"></h3><img id="modalimg" alt="Full Magic card"><div class="carddetails" id="carddetails">Loading card details…</div><p><button id="close">Close</button></p></div></div>
 <script>
 const pools={
- zombies:[["Diregraf Ghoul",4],["Walking Corpse",4],["Ghoulraiser",3],["Fleshbag Marauder",2],["Gravecrawler",4],["Death Baron",2],["Lord of the Accursed",2],["Liliana's Mastery",2],["Rotting Regisaur",1],["Zombie Apocalypse",1]],
- goblins:[["Goblin Token",8],["Mogg War Marshal",4],["Goblin Instigator",4],["Goblin Chieftain",2],["Goblin Warchief",2],["Siege-Gang Commander",2],["Krenko, Mob Boss",1],["Beetleback Chief",2],["Hordeling Outburst",3]],
- tokens:[["Saproling Token",8],["Raise the Alarm",4],["Secure the Wastes",3],["Squirrel Token",6],["March of the Multitudes",2],["Hornet Queen",1],["Avenger of Zendikar",1],["Deranged Hermit",2]],
- dragons:[["Dragon Egg",3],["Dragon Whelp",3],["Shivan Dragon",2],["Thunderbreak Regent",2],["Drakuseth, Maw of Flames",1],["Lathliss, Dragon Queen",1],["Dragonlord's Servant",3],["Scourge of Valkas",1]],
- eldrazi:[["Eldrazi Spawn Token",8],["Eldrazi Scion Token",6],["Kozilek's Predator",3],["Eldrazi Skyspawner",3],["Eldrazi Mimic",3],["Endless One",2],["Eldrazi Devastator",2],["Pathrazer of Ulamog",1]]
+ zombies:{token:[['Zombie Token',60]],creature:[['Diregraf Ghoul',4],['Gravecrawler',4],['Cryptbreaker',3],['Death Baron',3],['Lord of the Accursed',3],['Geralf’s Messenger',3],['Undead Augur',3],['Headless Rider',3],['Gray Merchant of Asphodel',2],['Rotting Regisaur',2],['Josu Vess, Lich Knight',2],['Gisa and Geralf',2],['Fleshbag Marauder',2],['Murderous Rider',2],['Liliana’s Standard Bearer',2]]},
+ goblins:{token:[['Goblin Token',60]],creature:[['Goblin Guide',4],['Foundry Street Denizen',4],['Mogg War Marshal',4],['Goblin Instigator',4],['Goblin Chieftain',3],['Goblin Warchief',3],['Hobgoblin Bandit Lord',3],['Pashalik Mons',2],['Siege-Gang Commander',2],['Krenko, Mob Boss',2],['Krenko, Tin Street Kingpin',2],['Beetleback Chief',2],['Goblin Rabblemaster',2],['Sling-Gang Lieutenant',2],['Muxus, Goblin Grandee',1]]},
+ tokens:{token:[['Saproling Token',30],['Squirrel Token',30]],creature:[['Tendershoot Dryad',5],['Scute Swarm',3],['Avenger of Zendikar',2],['Hornet Queen',2],['Deranged Hermit',2],['Deep Forest Hermit',2],['Mycoloth',2],['Gala Greeters',5],['Adeline, Resplendent Cathar',2],['Queen Allenal of Ruadach',2],['Mondrak, Glory Dominus',2],['Jade Mage',5],['Nemata, Primeval Warden',2],['Trostani, Selesnya’s Voice',2],['Beast Whisperer',2]]},
+ dragons:{token:[['Dragon Token',60]],creature:[['Dragon Whelp',3],['Shivan Dragon',3],['Thunderbreak Regent',3],['Drakuseth, Maw of Flames',2],['Lathliss, Dragon Queen',3],['Dragonlord’s Servant',4],['Scourge of Valkas',2],['Glorybringer',3],['Goldspan Dragon',2],['Terror of the Peaks',2],['Utvara Hellkite',2],['Bogardan Hellkite',2],['Hellkite Charger',2],['Ancient Copper Dragon',2],['Dragon Broodmother',3],['Ganax, Astral Hunter',2]]},
+ eldrazi:{token:[['Eldrazi Spawn Token',30],['Eldrazi Scion Token',30]],creature:[['Kozilek’s Predator',4],['Eldrazi Skyspawner',4],['Eldrazi Mimic',3],['Endless One',3],['Eldrazi Devastator',3],['Pathrazer of Ulamog',2],['It That Betrays',2],['Thought-Knot Seer',3],['Reality Smasher',3],['Eldrazi Displacer',2],['Drowner of Hope',2],['Ulamog’s Crusher',2],['Breaker of Armies',2],['Eldrazi Ravager',2],['Matter Reshaper',3]]},
+ vampires:{token:[['Vampire Token',60]],creature:[['Vampire Nighthawk',4],['Gifted Aetherborn',4],['Blood Artist',3],['Vampire Socialite',3],['Falkenrath Aristocrat',2],['Bloodtithe Harvester',3],['Edgar, Charmed Groom',2],['Champion of Dusk',3],['Drana, Liberator of Malakir',2],['Kalitas, Traitor of Ghet',2],['Vampire Nocturnus',2],['Stromkirk Captain',3],['Captivating Vampire',2],['Olivia, Crimson Bride',2],['Bloodline Keeper',3]]},
+ skeletons:{token:[['Skeleton Token',60]],creature:[['Gutterbones',4],['Reassembling Skeleton',4],['Persistent Specimen',3],['Skeletal Vampire',3],['Death-Priest of Myrkul',3],['Skeletal Vampire',2],['Lord of the Undead',3],['Cemetery Reaper',3],['Tenacious Dead',3],['Skeleton Crew',2],['Sengir Autocrat',2],['Dread Wanderer',3],['Gravecrawler',3],['Mikaeus, the Unhallowed',1],['Chainer, Dementia Master',1]]},
+ spirits:{token:[['Spirit Token',60]],creature:[['Drogskol Captain',4],['Supreme Phantom',4],['Mausoleum Wanderer',4],['Rattlechains',3],['Selfless Spirit',3],['Spell Queller',3],['Spectral Sailor',3],['Empyrean Eagle',2],['Geist of Saint Traft',2],['Millicent, Restless Revenant',2],['Katilda, Dawnhart Martyr',2],['Remorseful Cleric',2],['Bygone Bishop',2],['Nebelgast Herald',2],['Spectral Procession Spirit',2]]},
+ beasts:{token:[['Beast Token',60]],creature:[['Llanowar Elves',4],['Ravenous Baloth',3],['Thragtusk',3],['Elder Gargaroth',2],['Questing Beast',2],['Goreclaw, Terror of Qal Sisma',3],['Steel Leaf Champion',3],['Kogla, the Titan Ape',2],['Polukranos, World Eater',2],['Bellowing Tanglewurm',2],['Rampaging Baloths',2],['Apex Devastator',1],['Woolly Thoctar',3],['Nessian Hornbeetle',3],['Ulvenwald Oddity',2],['Wild Beastmaster',3]]}
 };
 const $=id=>document.getElementById(id);
-let deck=[],board=[],life=20,turn=1,installedPrompt=null;
+let deck=[],board=[],life=20,turn=1,installedPrompt=null,customDeck=null;
 function log(s){let d=document.createElement('div');d.textContent=`T${turn}: ${s}`;$('log').prepend(d)}
-function makeDeck(){let p=pools[$('faction').value],d=[];for(const [name,n] of p)for(let i=0;i<n;i++)d.push(name);return d.sort(()=>Math.random()-.5)}
-function start(){deck=makeDeck();board=[];life=20;turn=1;$('log').innerHTML='';log('New '+$('faction').selectedOptions[0].text+' started.');render()}
+function makeDeck(){let p=pools[$('faction').value],d=[];for(const [name,n] of p.token)for(let i=0;i<n;i++)d.push({name,kind:'token'});for(const [name,n] of p.creature)for(let i=0;i<n;i++)d.push({name,kind:'creature'});return d.sort(()=>Math.random()-.5)}
+function start(){deck=customDeck?customDeck.slice().sort(()=>Math.random()-.5):makeDeck();board=[];life=20;turn=1;$('log').innerHTML='';log('New '+$('faction').selectedOptions[0].text+' started.');render()}
 const cardCache=new Map();
 async function getCardData(name){
  if(!cardCache.has(name)){
@@ -98,7 +110,8 @@ function showCardDetails(data){
  if(data.power||data.toughness)add('Power / Toughness:',data.power+'/'+data.toughness);
  if(!el.childNodes.length)el.textContent='Card details unavailable.';
 }
-function card(name){
+function card(entry){
+ let name=typeof entry==='string'?entry:entry.name;
  let wrap=document.createElement('div');wrap.className='creature';
  let img=document.createElement('img');img.loading='lazy';img.alt=name;
  img.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420"><rect width="100%" height="100%" fill="#263b49"/><text x="50%" y="48%" text-anchor="middle" fill="#e4d1a0" font-size="18">${name.replace(/[<&>]/g,'')}</text><text x="50%" y="56%" text-anchor="middle" fill="#b9c6ce" font-size="12">Loading full card…</text></svg>`);
@@ -115,9 +128,18 @@ function card(name){
  };
  return wrap;
 }
-function render(){$('life').textContent=life;$('turn').textContent=turn;$('out').textContent=board.length;$('remaining').textContent=deck.length;$('board').innerHTML='';if(!board.length){$('board').innerHTML='<div class="empty">The battlefield is clear. Reveal the Horde to begin.</div>'}else{let counts={};board.forEach(n=>counts[n]=(counts[n]||0)+1);Object.keys(counts).forEach(n=>{let c=card(n);c.querySelector('.qty').textContent='×'+counts[n];$('board').append(c)})}}
-function reveal(){if(!deck.length){log('The Horde deck is empty!');$('phase').textContent='Deck empty';return}let diff=$('difficulty').value,n=diff==='easy'?1:diff==='hard'?3:2;n=Math.min(n,deck.length);for(let i=0;i<n;i++)board.push(deck.pop());log('Revealed '+n+' creature card'+(n>1?'s':'' )+'.');$('phase').textContent='Horde revealed';render()}
-$('reveal').onclick=reveal;$('damage').onclick=()=>{life--;log('Horde takes 1 damage.');render()};$('endturn').onclick=()=>{turn++;$('phase').textContent='Turn '+turn;log('Turn ended.');render()};$('add').onclick=()=>{if(deck.length){let name=deck.pop();board.push(name);log('Added '+name+'.');render()}else log('No cards remain in the deck.')};$('reset').onclick=start;$('faction').onchange=start;$('difficulty').onchange=()=>log('Difficulty set to '+$('difficulty').value+'.');$('close').onclick=()=>$('modal').classList.remove('show');$('modal').onclick=e=>{if(e.target===$('modal'))$('modal').classList.remove('show')};
+function render(){$('life').textContent=life;$('turn').textContent=turn;$('out').textContent=board.length;$('remaining').textContent=deck.length;$('board').innerHTML='';if(!board.length){$('board').innerHTML='<div class="empty">The battlefield is clear. Reveal the Horde to begin.</div>'}else{let counts={};board.forEach(e=>{let k=e.name+'|'+e.kind;counts[k]=(counts[k]||0)+1});Object.keys(counts).forEach(k=>{let [n,kind]=k.split('|');let c=card({name:n,kind});c.querySelector('.qty').textContent='×'+counts[k];$('board').append(c)})}}
+function reveal(){if(!deck.length){log('The Horde deck is empty!');$('phase').textContent='Deck empty';return}let diff=$('difficulty').value,n=diff==='easy'?1:diff==='hard'?3:2;n=Math.min(n,deck.length);for(let i=0;i<n;i++)board.push(deck.pop());log('Revealed '+n+' Horde card'+(n>1?'s':'' )+'.');$('phase').textContent='Horde revealed';render()}
+$('reveal').onclick=reveal;$('damage').onclick=()=>{life--;log('Horde takes 1 damage.');render()};$('endturn').onclick=()=>{turn++;$('phase').textContent='Turn '+turn;log('Turn ended.');render()};$('add').onclick=()=>{if(deck.length){let name=deck.pop();board.push(name);log('Added '+name.name+'.');render()}else log('No cards remain in the deck.')};$('reset').onclick=start;$('faction').onchange=()=>{customDeck=null;start()};$('difficulty').onchange=()=>log('Difficulty set to '+$('difficulty').value+'.');$('close').onclick=()=>$('modal').classList.remove('show');$('modal').onclick=e=>{if(e.target===$('modal'))$('modal').classList.remove('show')};
+
+function parseDeck(text){return text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map((line,i)=>{let parts=line.split(/[,\t]/);if(parts.length<2)throw new Error('Line '+(i+1)+': use TOKEN, Card Name or CREATURE, Card Name.');let kind=parts.shift().trim().toLowerCase(),name=parts.join(',').trim();if(kind==='t'||kind==='token'||kind==='tokens')kind='token';else if(kind==='c'||kind==='creature'||kind==='creatures')kind='creature';else throw new Error('Line '+(i+1)+': type must be TOKEN or CREATURE.');if(!name)throw new Error('Line '+(i+1)+': missing card/token name.');return {name,kind}})}
+function deckText(d){return d.map(x=>(x.kind==='token'?'TOKEN':'CREATURE')+', '+x.name).join('\n')}
+$('deckbuilder').onclick=()=>{$('builder').style.display=$('builder').style.display==='none'?'block':'none';$('decktext').value=deckText(deck.length?deck:makeDeck())};
+$('closebuilder').onclick=()=>{$('builder').style.display='none'};
+$('deckfile').onchange=async e=>{let f=e.target.files[0];if(f)$('decktext').value=await f.text()};
+$('validate').onclick=async()=>{try{let d=parseDeck($('decktext').value),t=d.filter(x=>x.kind==='token').length,c=d.filter(x=>x.kind==='creature').length;if(d.length!==100||t!==60||c!==40)throw new Error(`Deck must be exactly 100 entries: 60 tokens and 40 creature cards. Found ${d.length} total, ${t} tokens, ${c} creatures.`);$('builderstatus').textContent='Checking that all 40 creature entries are actual creature cards…';for(const item of d.filter(x=>x.kind==='creature')){let data=await getCardData(item.name);if(!/\bCreature\b/i.test(data.type))throw new Error(item.name+' is not a creature card.');}customDeck=d;start();$('builderstatus').textContent='Valid 100-card deck loaded: 60 tokens + 40 creature cards.';log('Custom Horde deck loaded.');}catch(err){$('builderstatus').textContent=err.message}}
+$('exportdeck').onclick=()=>{let d=deck.length?deck:makeDeck(),blob=new Blob([deckText(d)],{type:'text/plain'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='horde-deck.txt';a.click();URL.revokeObjectURL(url)};
+
 start();
 let deferredPrompt;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('install').hidden=false});$('install').onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;$('install').hidden=true}else alert('On iPhone: open this site in Safari, tap Share, then Add to Home Screen.')};
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
