@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Horde Arena">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Horde Arena</title>
+<style>
+:root{color-scheme:dark;--bg:#101820;--panel:#1b2834;--panel2:#243443;--gold:#d7b46a;--red:#c84b4b;--text:#f4f0e7;--muted:#aeb9c2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#25394a,#101820 60%);color:var(--text);font:15px system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 4px 10px;border-bottom:1px solid #52606b}
+h1{font:800 24px Georgia,serif;letter-spacing:.06em;color:var(--gold);margin:0;text-shadow:0 2px #000}.sub{font-size:11px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+button,select,input{font:inherit;color:var(--text);background:#304454;border:1px solid #536675;border-radius:9px;padding:9px 11px}button{cursor:pointer;font-weight:650}button:active{transform:scale(.98)}button.primary{background:#866b36;border-color:#d7b46a}button.danger{background:#713638;border-color:#a85b5d}
+.toolbar,.stats,.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.stat{background:#17232d;border:1px solid #425361;border-radius:10px;padding:8px 12px;min-width:92px}.stat small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.1em}.stat strong{font-size:20px}
+.arena{background:linear-gradient(135deg,#1d2b35,#17212a);border:2px solid #78633d;border-radius:14px;padding:12px;box-shadow:0 12px 32px #0008}
+.arenahead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.arenahead h2{margin:0;font:700 18px Georgia,serif;color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.creature{position:relative;background:#080d12;border:2px solid #65717b;border-radius:9px;overflow:hidden;box-shadow:0 4px 10px #0009;cursor:pointer}
+.creature img{width:100%;aspect-ratio:5/7;object-fit:cover;display:block;background:linear-gradient(145deg,#344a57,#111)}
+.creature .name{font:700 12px Georgia,serif;padding:6px 7px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.creature .meta{padding:0 7px 7px;color:#c4cbd0;font-size:10px}
+.qty{position:absolute;right:5px;top:5px;background:#111e;color:#fff;border:1px solid var(--gold);border-radius:20px;padding:3px 7px;font-weight:800}
+.empty{padding:32px 12px;text-align:center;color:var(--muted);border:1px dashed #596b78;border-radius:10px}
+section{margin:14px 0}.sectiontitle{font:700 16px Georgia,serif;color:var(--gold);margin:0 0 8px}
+.log{background:#0d151c;border:1px solid #3c4c58;border-radius:10px;padding:10px;max-height:120px;overflow:auto;color:#c4cbd0;font-size:12px}.log div{padding:3px 0;border-bottom:1px solid #26333d}
+select{max-width:100%}.modal{position:fixed;inset:0;background:#000c;display:none;place-items:center;padding:20px;z-index:5}.modal.show{display:grid}.modalbox{background:#1b2834;border:1px solid var(--gold);border-radius:14px;padding:14px;width:min(440px,100%);text-align:center}.modalbox img{max-height:65vh;max-width:100%;border-radius:8px}.modalbox h3{font:700 19px Georgia,serif;color:var(--gold)}
+footer{text-align:center;color:#85939d;font-size:10px;padding:15px}
+@media(min-width:800px){body{max-width:1200px;margin:auto}.grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}}
+</style>
+</head>
+<body>
+<header><div><div class="sub">Magic: The Gathering • Solo mode</div><h1>HORDE ARENA</h1></div><button id="install" class="primary" hidden>Install</button></header>
+<div class="toolbar">
+<label>Horde <select id="faction"><option value="zombies">Zombie Horde</option><option value="goblins">Goblin Horde</option><option value="tokens">Token Swarm</option><option value="dragons">Dragon Horde</option><option value="eldrazi">Eldrazi Horde</option></select></label>
+<label>Difficulty <select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
+<button id="reset" class="danger">Reset game</button>
+</div>
+<div class="stats">
+<div class="stat"><small>Horde life</small><strong id="life">20</strong></div>
+<div class="stat"><small>Turn</small><strong id="turn">1</strong></div>
+<div class="stat"><small>Creatures out</small><strong id="out">0</strong></div>
+<div class="stat"><small>Deck remaining</small><strong id="remaining">0</strong></div>
+</div>
+<main class="arena">
+<div class="arenahead"><h2>Horde Battlefield</h2><span id="phase" class="sub">Ready</span></div>
+<div id="board" class="grid"><div class="empty">Reveal the Horde to begin.</div></div>
+<div class="controls">
+<button class="primary" id="reveal">Reveal Horde</button>
+<button id="damage">Horde takes 1 damage</button>
+<button id="endturn">End turn</button>
+<button id="add">Add creature</button>
+</div>
+</main>
+<section><h3 class="sectiontitle">Battle log</h3><div id="log" class="log"><div>Welcome to Horde Arena. Choose a Horde and reveal the first wave.</div></div></section>
+<footer>Horde Arena • Unofficial fan-made game aid. Card images and data are served by Scryfall.</footer>
+<div class="modal" id="modal"><div class="modalbox"><h3 id="modalname"></h3><img id="modalimg" alt="Magic card art"><p><button id="close">Close</button></p></div></div>
+<script>
+const pools={
+ zombies:[["Diregraf Ghoul",4],["Walking Corpse",4],["Ghoulraiser",3],["Fleshbag Marauder",2],["Gravecrawler",4],["Death Baron",2],["Lord of the Accursed",2],["Liliana's Mastery",2],["Rotting Regisaur",1],["Zombie Apocalypse",1]],
+ goblins:[["Goblin Token",8],["Mogg War Marshal",4],["Goblin Instigator",4],["Goblin Chieftain",2],["Goblin Warchief",2],["Siege-Gang Commander",2],["Krenko, Mob Boss",1],["Beetleback Chief",2],["Hordeling Outburst",3]],
+ tokens:[["Saproling Token",8],["Raise the Alarm",4],["Secure the Wastes",3],["Squirrel Token",6],["March of the Multitudes",2],["Hornet Queen",1],["Avenger of Zendikar",1],["Deranged Hermit",2]],
+ dragons:[["Dragon Egg",3],["Dragon Whelp",3],["Shivan Dragon",2],["Thunderbreak Regent",2],["Drakuseth, Maw of Flames",1],["Lathliss, Dragon Queen",1],["Dragonlord's Servant",3],["Scourge of Valkas",1]],
+ eldrazi:[["Eldrazi Spawn Token",8],["Eldrazi Scion Token",6],["Kozilek's Predator",3],["Eldrazi Skyspawner",3],["Eldrazi Mimic",3],["Endless One",2],["Eldrazi Devastator",2],["Pathrazer of Ulamog",1]]
+};
+const $=id=>document.getElementById(id);
+let deck=[],board=[],life=20,turn=1,installedPrompt=null;
+function log(s){let d=document.createElement('div');d.textContent=`T${turn}: ${s}`;$('log').prepend(d)}
+function makeDeck(){let p=pools[$('faction').value],d=[];for(const [name,n] of p)for(let i=0;i<n;i++)d.push(name);return d.sort(()=>Math.random()-.5)}
+function start(){deck=makeDeck();board=[];life=20;turn=1;$('log').innerHTML='';log('New '+$('faction').selectedOptions[0].text+' started.');render()}
+function card(name){let wrap=document.createElement('div');wrap.className='creature';let img=document.createElement('img');img.loading='lazy';img.alt=name;img.src='https://api.scryfall.com/cards/named?fuzzy='+encodeURIComponent(name)+'&format=image&version=art_crop';img.onerror=()=>{img.onerror=null;img.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420"><rect width="100%" height="100%" fill="#263b49"/><text x="50%" y="48%" text-anchor="middle" fill="#e4d1a0" font-size="18">${name.replace(/[<&>]/g,'')}</text><text x="50%" y="56%" text-anchor="middle" fill="#b9c6ce" font-size="12">Artwork unavailable</text></svg>`)};let qty=document.createElement('span');qty.className='qty';qty.textContent='×'+board.filter(x=>x===name).length;let title=document.createElement('div');title.className='name';title.textContent=name;let meta=document.createElement('div');meta.className='meta';meta.textContent='Horde creature';wrap.append(img,qty,title,meta);wrap.onclick=()=>{$('modalname').textContent=name;$('modalimg').src=img.src;$('modal').classList.add('show')};return wrap}
+function render(){$('life').textContent=life;$('turn').textContent=turn;$('out').textContent=board.length;$('remaining').textContent=deck.length;$('board').innerHTML='';if(!board.length){$('board').innerHTML='<div class="empty">The battlefield is clear. Reveal the Horde to begin.</div>'}else{let counts={};board.forEach(n=>counts[n]=(counts[n]||0)+1);Object.keys(counts).forEach(n=>{let c=card(n);c.querySelector('.qty').textContent='×'+counts[n];$('board').append(c)})}}
+function reveal(){if(!deck.length){log('The Horde deck is empty!');$('phase').textContent='Deck empty';return}let diff=$('difficulty').value,n=diff==='easy'?1:diff==='hard'?3:2;n=Math.min(n,deck.length);for(let i=0;i<n;i++)board.push(deck.pop());log('Revealed '+n+' creature card'+(n>1?'s':'' )+'.');$('phase').textContent='Horde revealed';render()}
+$('reveal').onclick=reveal;$('damage').onclick=()=>{life--;log('Horde takes 1 damage.');render()};$('endturn').onclick=()=>{turn++;$('phase').textContent='Turn '+turn;log('Turn ended.');render()};$('add').onclick=()=>{if(deck.length){let name=deck.pop();board.push(name);log('Added '+name+'.');render()}else log('No cards remain in the deck.')};$('reset').onclick=start;$('faction').onchange=start;$('difficulty').onchange=()=>log('Difficulty set to '+$('difficulty').value+'.');$('close').onclick=()=>$('modal').classList.remove('show');$('modal').onclick=e=>{if(e.target===$('modal'))$('modal').classList.remove('show')};
+start();
+let deferredPrompt;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('install').hidden=false});$('install').onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;$('install').hidden=true}else alert('On iPhone: open this site in Safari, tap Share, then Add to Home Screen.')};
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
