@@ -86,6 +86,20 @@ function log(s){let d=document.createElement('div');d.textContent=`T${turn}: ${s
 function makeDeck(){let p=pools[$('faction').value],d=[];for(const [name,n] of p.token)for(let i=0;i<n;i++)d.push({name,kind:'token'});for(const [name,n] of p.creature)for(let i=0;i<n;i++)d.push({name,kind:'creature'});return d.sort(()=>Math.random()-.5)}
 function start(){deck=customDeck?customDeck.slice().sort(()=>Math.random()-.5):makeDeck();board=[];life=20;turn=1;$('log').innerHTML='';log('New '+$('faction').selectedOptions[0].text+' started.');render()}
 const cardCache=new Map();
+const tokenImageCache=new Map();
+async function getTokenImage(name){
+ const key=name.toLowerCase();
+ if(!tokenImageCache.has(key)){
+  const base=name.replace(/\s+token$/i,'').trim();
+  const query='t:token name:"'+base.replace(/"/g,'')+'"';
+  const promise=fetch('https://api.scryfall.com/cards/search?q='+encodeURIComponent(query)+'&unique=art&order=random')
+   .then(r=>{if(!r.ok)throw new Error('No token printings found');return r.json()})
+   .then(data=>(data.data||[]).map(c=>c.image_uris?.normal||c.card_faces?.[0]?.image_uris?.normal||c.image_uris?.large||'').filter(Boolean));
+  tokenImageCache.set(key,promise);
+ }
+ const images=await tokenImageCache.get(key);
+ return images.length?images[Math.floor(Math.random()*images.length)]:'';
+}
 async function getCardData(name){
  if(!cardCache.has(name)){
   const promise=fetch('https://api.scryfall.com/cards/named?fuzzy='+encodeURIComponent(name))
@@ -119,11 +133,11 @@ function card(entry){
  let title=document.createElement('div');title.className='name';title.textContent=name;
  let meta=document.createElement('div');meta.className='meta';meta.textContent='Tap to view full card';
  wrap.append(img,qty,title,meta);
- getCardData(name).then(data=>{if(data.image)img.src=data.image;else meta.textContent='Card image unavailable';}).catch(()=>{meta.textContent='Card unavailable from Scryfall';});
+ (entry && entry.kind==='token' ? getTokenImage(name).then(image=>({image})) : getCardData(name)).then(data=>{if(data.image)img.src=data.image;else meta.textContent='Card image unavailable';}).catch(()=>{meta.textContent='Card unavailable from Scryfall';});
  wrap.onclick=async()=>{
   $('modalname').textContent=name;$('modalimg').alt='Full card: '+name;
   $('modalimg').src=img.src;$('carddetails').textContent='Loading card details…';$('modal').classList.add('show');
-  try{let data=await getCardData(name);if(data.image)$('modalimg').src=data.image;showCardDetails(data)}
+  try{let data=entry && entry.kind==='token' ? {...await getCardData(name),image:await getTokenImage(name)} : await getCardData(name);if(data.image)$('modalimg').src=data.image;showCardDetails(data)}
   catch(e){$('carddetails').textContent='Could not load card details. Check your internet connection or card name.'}
  };
  return wrap;
